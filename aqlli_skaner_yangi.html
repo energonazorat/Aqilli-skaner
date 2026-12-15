@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aqlli Skaner</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#172033;background:#f4f6fb}
+*{box-sizing:border-box}body{margin:0}.wrap{max-width:760px;margin:auto;padding:18px}
+header{padding:22px 18px;background:#172b4d;color:white;border-radius:18px;margin:10px 0 18px}
+h1{font-size:26px;margin:0 0 6px}header p{margin:0;color:#d9e4f7}
+.card{background:white;border:1px solid #e2e7f0;border-radius:16px;padding:17px;margin:14px 0;box-shadow:0 3px 14px #172b4d0a}
+h2{font-size:18px;margin:0 0 12px}.muted{color:#667085;font-size:14px}
+button,.filebtn{border:0;border-radius:11px;padding:12px 15px;background:#2457c5;color:white;font-weight:650;font-size:15px;cursor:pointer;display:inline-block}
+button.secondary{background:#e9eef8;color:#18345f}button:disabled{opacity:.55;cursor:wait}
+input[type=file]{max-width:100%;margin:8px 0 12px}
+.actions{display:flex;gap:9px;flex-wrap:wrap}
+#camera{width:100%;max-height:360px;background:#101828;border-radius:12px;display:none;margin:10px 0;object-fit:contain}
+#preview{max-width:100%;max-height:240px;display:none;border-radius:12px;margin-top:10px}
+.status{padding:10px 12px;border-radius:10px;background:#f0f4fb;color:#33415c;font-size:14px;margin-top:10px}
+.result{background:#eef8f1;border:1px solid #ccebd5;border-radius:12px;padding:14px;margin-top:12px;overflow-wrap:anywhere}
+.result strong{display:block;margin-bottom:5px;color:#176534}
+.error{background:#fff3f1;color:#9b2c20}
+.small{font-size:12px;color:#667085;line-height:1.5}
+footer{padding:12px 2px 28px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>📷 Aqlli Skaner</h1>
+<p>Faylni yuklang, kamerada ma’lumotni skaner qiling va fayl ichidan aynan mosini toping.</p>
+</header>
+
+<section class="card">
+<h2>1. Birinchi faylni yuklang</h2>
+<p class="muted">Excel (.xlsx, .xls, .csv) yoki PDF faylni tanlang.</p>
+<input id="sourceFile" type="file" accept=".xlsx,.xls,.csv,.pdf">
+<div id="fileStatus" class="status">Hali fayl yuklanmagan.</div>
+</section>
+
+<section class="card">
+<h2>2. Ma’lumotni skaner qiling</h2>
+<p class="muted">Telefon kamerasi bilan yozuvni ko‘rsating yoki suratni yuklang.</p>
+<div class="actions">
+<button id="startCamera">Kamerani ochish</button>
+<button id="takePhoto" class="secondary" disabled>Suratga olish</button>
+<button id="stopCamera" class="secondary" disabled>Kamerani yopish</button>
+</div>
+<video id="camera" playsinline autoplay></video>
+<canvas id="canvas" hidden></canvas>
+<img id="preview" alt="Skaner uchun tanlangan surat">
+<div style="margin-top:10px">
+<label for="imageFile" class="muted">Yoki surat yuklang:</label><br>
+<input id="imageFile" type="file" accept="image/*">
+</div>
+<div class="actions">
+<button id="scanBtn" disabled>Rasmdagi yozuvni o‘qish va qidirish</button>
+</div>
+<div id="scanStatus" class="status">Avval faylni yuklang, keyin suratga oling yoki rasm tanlang.</div>
+</section>
+
+<section class="card">
+<h2>3. Ma’lumotni qo‘lda yozish</h2>
+<p class="muted">Kameradan foydalanmasdan ham qidiriladigan ism, raqam yoki so‘zni yozishingiz mumkin.</p>
+<input id="manualQuery" type="text" placeholder="Masalan: 123456 yoki Ism Familiya" style="width:100%;padding:13px;border:1px solid #cfd7e6;border-radius:10px;font-size:16px">
+<div class="actions" style="margin-top:10px">
+<button id="manualSearch" disabled>Fayldan qidirish</button>
+</div>
+<div id="manualStatus" class="status">Avval birinchi faylni yuklang.</div>
+</section>
+
+<section class="card">
+<h2>4. Faqat topilgan ma’lumot</h2>
+<div id="results" class="muted">Natija shu yerda ko‘rsatiladi. Mos ma’lumot topilmasa, bu haqda xabar chiqadi.</div>
+</section>
+<footer class="small">
+Eslatma: qo‘lda yozilgan matnni tanish sifati yozuvning ravshanligi va tiliga bog‘liq. Xira, qiyshiq yoki juda mayda yozuvlarda xato bo‘lishi mumkin. Fayl va suratlar ushbu sahifada brauzer ichida qayta ishlanadi; OCR kutubxonalari ishlashi uchun internet kerak.
+</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let records=[], stream=null, imageBlob=null, sourceName="";
+const norm=s=>String(s??"").toLocaleLowerCase("uz").normalize("NFKC")
+ .replace(/[ʻʼ‘’`´]/g,"'").replace(/[^\p{L}\p{N}]+/gu," ").trim().replace(/\s+/g," ");
+function setStatus(id,msg,error=false){$(id).textContent=msg;$(id).className="status"+(error?" error":"");}
+function showResults(html){$("results").innerHTML=html;}
+async function readPdf(file){
+ const buf=await file.arrayBuffer();
+ const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+ const out=[];
+ for(let p=1;p<=pdf.numPages;p++){
+  const page=await pdf.getPage(p), content=await page.getTextContent();
+  const text=content.items.map(x=>x.str).join(" ").trim();
+  if(text) out.push({sheet:"PDF — "+p, value:text});
+ }
+ return out;
+}
+$("sourceFile").addEventListener("change",async e=>{
+ const f=e.target.files[0]; if(!f)return;
+ records=[]; sourceName=f.name;
+ setStatus("fileStatus","Fayl o‘qilmoqda…");
+ try{
+  const ext=f.name.split(".").pop().toLowerCase();
+  if(ext==="pdf"){
+   records=await readPdf(f);
+  }else if(["xlsx","xls","csv"].includes(ext)){
+   const data=await f.arrayBuffer();
+   const wb=XLSX.read(data,{type:"array",cellText:true,cellDates:true});
+   for(const name of wb.SheetNames){
+    const ws=wb.Sheets[name], rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:""});
+    rows.forEach((row,ri)=>{
+     row.forEach((cell,ci)=>{
+      if(String(cell).trim()) records.push({sheet:name,row:ri+1,col:ci+1,value:String(cell)});
+     });
+    });
+   }
+  }else throw new Error("Bu fayl turi qo‘llab-quvvatlanmaydi.");
+  if(!records.length) throw new Error("Fayldan o‘qiladigan matn topilmadi. PDF skaner qilingan rasm bo‘lsa, hozircha OCR orqali o‘qish talab qilinadi.");
+  setStatus("fileStatus",`Yuklandi: ${sourceName}. ${records.length} ta matn/katak o‘qildi. Endi skaner qiling yoki ma’lumotni qo‘lda yozing.`);
+  $("scanBtn").disabled=!imageBlob;
+  $("manualSearch").disabled=false;
+  $("manualStatus").textContent="Fayl tayyor. Qidiriladigan ma’lumotni yozing.";
+ }catch(err){setStatus("fileStatus",err.message||"Faylni o‘qib bo‘lmadi.",true);}
+});
+$("startCamera").onclick=async()=>{
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+  $("camera").srcObject=stream;$("camera").style.display="block";
+  $("takePhoto").disabled=false;$("stopCamera").disabled=false;
+ }catch(e){setStatus("scanStatus","Kameraga ruxsat berilmadi. Rasm faylini tanlab ko‘ring.",true);}
+};
+$("stopCamera").onclick=()=>{
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ stream=null;$("camera").style.display="none";
+ $("takePhoto").disabled=true;$("stopCamera").disabled=true;
+};
+function setImage(blob){
+ imageBlob=blob;
+ const url=URL.createObjectURL(blob);
+ $("preview").src=url;$("preview").style.display="block";
+ $("scanBtn").disabled=!records.length;
+ setStatus("scanStatus","Surat tayyor. Endi «Rasmdagi yozuvni o‘qish va qidirish» tugmasini bosing.");
+}
+$("takePhoto").onclick=()=>{
+ const v=$("camera"),c=$("canvas");
+ c.width=v.videoWidth;c.height=v.videoHeight;
+ c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+ c.toBlob(b=>{if(b)setImage(b)},"image/jpeg",.92);
+};
+$("imageFile").onchange=e=>{const f=e.target.files[0];if(f)setImage(f);};
+function matchRecord(query){
+ const q=norm(query);
+ if(!q)return [];
+ // Exact phrase first; otherwise match full OCR token sequence within a cell.
+ let found=records.filter(r=>norm(r.value)===q);
+ if(!found.length) found=records.filter(r=>(" "+norm(r.value)+" ").includes(" "+q+" "));
+ if(!found.length && q.length>=4) found=records.filter(r=>norm(r.value).includes(q));
+ return found;
+}
+$("scanBtn").onclick=async()=>{
+ if(!records.length||!imageBlob)return;
+ $("scanBtn").disabled=true;showResults("Skaner qilinmoqda…");
+ try{
+  setStatus("scanStatus","Rasmdagi yozuvlar tanilmoqda. Bu biroz vaqt olishi mumkin…");
+  const worker=await Tesseract.createWorker("uzb+eng+rus",1,{logger:m=>{
+   if(m.status==="recognizing text")setStatus("scanStatus",`Yozuv tanilmoqda: ${Math.round((m.progress||0)*100)}%`);
+  }});
+  const {data}=await worker.recognize(imageBlob);
+  await worker.terminate();
+  const text=(data.text||"").trim();
+  if(!text){showResults('<div class="result"><strong>Yozuv aniqlanmadi</strong>Suratni yaqinroq va ravshanroq olib qayta urinib ko‘ring.</div>');return;}
+  const lines=text.split(/\n+/).map(x=>x.trim()).filter(x=>x.length>1);
+  let hits=[];
+  for(const line of lines){hits=matchRecord(line);if(hits.length)break;}
+  // If whole OCR line is not found, search individual meaningful words/phrases.
+  if(!hits.length){
+   const candidates=lines.flatMap(line=>line.split(/\s{2,}|[|;]/).map(x=>x.trim())).filter(x=>x.length>=4);
+   for(const c of candidates){hits=matchRecord(c);if(hits.length)break;}
+  }
+  if(hits.length){
+   const unique=[...new Map(hits.map(r=>[r.sheet+"|"+r.row+"|"+r.col+"|"+r.value,r])).values()];
+   showResults(unique.map(r=>`<div class="result"><strong>Topilgan ma’lumot</strong>${escapeHtml(r.value)}<div class="small">Manba: ${escapeHtml(r.sheet)}${r.row?`, qator ${r.row}, ustun ${r.col}`:""}</div></div>`).join(""));
+   setStatus("scanStatus","Mos ma’lumot topildi.");
+  }else{
+   showResults('<div class="result"><strong>Ma’lumot topilmadi</strong>Skaner qilingan yozuv birinchi faylda aniq mos kelmadi. Suratni tiniqroq oling yoki yozuvni qayta skaner qiling.</div>');
+   setStatus("scanStatus","Qidiruv tugadi.");
+  }
+ }catch(err){
+  showResults('<div class="result"><strong>Xatolik</strong>Yozuvni o‘qib bo‘lmadi. Internet aloqasini tekshirib, qayta urinib ko‘ring.</div>');
+  setStatus("scanStatus",err.message||"Skanerlashda xatolik yuz berdi.",true);
+ }finally{$("scanBtn").disabled=!records.length||!imageBlob;}
+};
+$("manualSearch").onclick=()=>{
+ const query=$("manualQuery").value.trim();
+ if(!records.length){setStatus("manualStatus","Avval birinchi faylni yuklang.",true);return;}
+ if(!query){setStatus("manualStatus","Qidirish uchun ma’lumot yozing.",true);return;}
+ const hits=matchRecord(query);
+ if(hits.length){
+  const unique=[...new Map(hits.map(r=>[r.sheet+"|"+r.row+"|"+r.col+"|"+r.value,r])).values()];
+  showResults(unique.map(r=>`<div class="result"><strong>Topilgan ma’lumot</strong>${escapeHtml(r.value)}<div class="small">Manba: ${escapeHtml(r.sheet)}${r.row?`, qator ${r.row}, ustun ${r.col}`:""}</div></div>`).join(""));
+  setStatus("manualStatus","Mos ma’lumot topildi.");
+ }else{
+  showResults('<div class="result"><strong>Ma’lumot topilmadi</strong>Kiritilgan ma’lumot birinchi faylda aniq mos kelmadi.</div>');
+  setStatus("manualStatus","Qidiruv tugadi.");
+ }
+};
+$("manualQuery").addEventListener("keydown",e=>{if(e.key==="Enter")$("manualSearch").click();});
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+</script>
+</body>
+</html>
