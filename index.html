@@ -58,6 +58,27 @@ footer{padding:14px 4px 28px;color:#9bb2ce;text-align:center;line-height:1.7}
 #scanStatus,#manualStatus{min-height:44px}
 @keyframes pulse{0%,100%{opacity:.65;transform:scale(1)}50%{opacity:1;transform:scale(1.08)}}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* Energo Nazorat — modern polish */
+:root{--accent:#21b8ff;--glow:rgba(33,184,255,.22)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 85% 12%,rgba(20,170,255,.14),transparent 30%),radial-gradient(circle at 8% 70%,rgba(0,100,210,.12),transparent 32%);z-index:-1}
+header,.card,.step{transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+.card:hover{transform:translateY(-2px);border-color:rgba(65,190,255,.38);box-shadow:0 18px 42px rgba(0,0,0,.23)}
+header{animation:heroIn .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes heroIn{from{opacity:0;transform:translateY(-16px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.steps .step{animation:rise .55s ease both}.steps .step:nth-child(2){animation-delay:.08s}.steps .step:nth-child(3){animation-delay:.16s}
+.dropzone{cursor:pointer;position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(9,75,125,.32),rgba(7,30,58,.55));box-shadow:inset 0 0 30px rgba(40,170,255,.04)}
+.dropzone:before{content:"";position:absolute;top:-80%;left:-30%;width:35%;height:260%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.09),transparent);transform:rotate(25deg);animation:shine 5s ease-in-out infinite}
+@keyframes shine{0%,65%{left:-40%}100%{left:130%}}
+input[type=file]{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;overflow:hidden!important;pointer-events:none!important}
+.file-hint{display:block;margin-top:9px;font-size:12px;color:var(--muted)}
+.image-pick{display:inline-flex;align-items:center;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(20,90,145,.24);color:var(--ink);font-weight:700;cursor:pointer}
+.theme-choice{min-width:64px;border-radius:999px}.theme-choice[data-theme-choice="light"]{background:#fff;color:#1b2b40}.theme-choice[data-theme-choice="dark"]{background:#151923;color:#fff}.theme-choice[data-theme-choice="blue"]{background:linear-gradient(135deg,#087fc5,#1767d5);color:#fff}
+.result{animation:rise .35s ease both}.result-head{font-weight:800;color:var(--cyan);margin-bottom:10px}.result-row{display:flex;flex-wrap:wrap;gap:8px}.result-cell{padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(120,180,230,.08);min-width:90px;overflow-wrap:anywhere}
+body[data-theme="light"] .dropzone{background:linear-gradient(135deg,#edf7ff,#fff)}body[data-theme="light"] .result{color:#142a40;background:linear-gradient(135deg,#edf9ff,#fff)}body[data-theme="light"] .result-cell{background:#f2f7fc;color:#17263b}
+body[data-theme="dark"] .dropzone{background:linear-gradient(135deg,#171e2b,#10151f)}body[data-theme="dark"] .result{background:linear-gradient(135deg,#172331,#101722)}
+button:focus-visible,.dropzone:focus-within,.image-pick:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+
 @media(max-width:560px){.wrap{padding:12px}header{padding:23px 18px}.steps{gap:6px}.step{padding:10px 8px;font-size:11px}.step b{font-size:12px}.card{padding:16px}button{flex:1 1 auto}}
 
 </style>
@@ -82,7 +103,7 @@ footer{padding:14px 4px 28px;color:#9bb2ce;text-align:center;line-height:1.7}
 <label class="dropzone" id="dropzone" for="sourceFile">
 <span class="dropicon">📂</span><b>Ma’lumotlar bazasini yuklash</b>
 <div class="muted">Excel · CSV · PDF</div>
-<input id="sourceFile" type="file" accept=".xlsx,.xls,.csv,.pdf">
+<input id="sourceFile" type="file" accept=".xlsx,.xls,.csv,.pdf"><span class="file-hint" id="sourceFileName">Fayl tanlanmagan · bosing yoki shu yerga tashlang</span>
 </label>
 <div class="actions" style="margin-top:10px"><button id="resetBtn" class="secondary" type="button">↻ Tozalash / yangidan boshlash</button></div>
 <div id="fileStatus" class="status">Hali fayl yuklanmagan.</div>
@@ -101,7 +122,7 @@ footer{padding:14px 4px 28px;color:#9bb2ce;text-align:center;line-height:1.7}
 <img id="preview" alt="Skaner uchun tanlangan surat">
 <div style="margin-top:10px">
 <label for="imageFile" class="muted">Yoki surat yuklang:</label><br>
-<input id="imageFile" type="file" accept="image/*">
+<label class="image-pick" for="imageFile">📷 Suratni tanlash</label><input id="imageFile" type="file" accept="image/*">
 </div>
 <div class="actions">
 
@@ -153,6 +174,7 @@ async function readPdf(file){
 }
 $("sourceFile").addEventListener("change",async e=>{
  const f=e.target.files[0]; if(!f)return;
+ $("sourceFileName").textContent="Tanlandi: "+f.name;
  records=[]; sourceName=f.name;
  setStatus("fileStatus","Fayl o‘qilmoqda…");
  try{
@@ -166,7 +188,7 @@ $("sourceFile").addEventListener("change",async e=>{
     const ws=wb.Sheets[name], rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:""});
     rows.forEach((row,ri)=>{
      row.forEach((cell,ci)=>{
-      if(String(cell).trim()) records.push({sheet:name,row:ri+1,col:ci+1,value:String(cell)});
+      if(String(cell).trim()) records.push({sheet:name,row:ri+1,col:ci+1,value:String(cell),rowValues:row.map(v=>String(v??""))});
      });
     });
    }
@@ -236,7 +258,12 @@ async function processImage(blob){
 function renderMatches(hits){
  if(!hits.length){showResults("Ma’lumot topilmadi");return;}
  const unique=[...new Map(hits.map(r=>[r.sheet+"|"+r.row+"|"+r.col+"|"+r.value,r])).values()];
- showResults(unique.map(r=>`<div class="result">${escapeHtml(r.value)}</div>`).join(""));
+ const rows=[...new Map(unique.map(r=>[r.sheet+"|"+r.row,r])).values()];
+ showResults(rows.map(r=>{
+  if(!r.rowValues) return `<div class="result">${escapeHtml(r.value)}</div>`;
+  const cells=r.rowValues.filter((v,i)=>String(v).trim()).map(v=>`<div class="result-cell">${escapeHtml(v)}</div>`).join("");
+  return `<div class="result"><div class="result-head">Mos qator · ${escapeHtml(r.sheet)} · ${r.row}-qator</div><div class="result-row">${cells}</div></div>`;
+ }).join(""));
 }
 $("manualSearch").onclick=()=>{
  const query=$("manualQuery").value.trim();
