@@ -219,44 +219,18 @@ const norm=s=>String(s??"").toLocaleLowerCase("uz").normalize("NFKC")
  .replace(/[ʻʼ‘’`´]/g,"'").replace(/[^\p{L}\p{N}]+/gu," ").trim().replace(/\s+/g," ");
 function setStatus(id,msg,error=false){$(id).textContent=msg;$(id).className="status"+(error?" error":"");}
 function showResults(html){$("results").innerHTML=html;}
-async function readPdf(file){
- const buf=await file.arrayBuffer();
- const pdf=await pdfjsLib.getDocument({data:buf}).promise;
- const out=[];
- for(let p=1;p<=pdf.numPages;p++){
-  const page=await pdf.getPage(p), content=await page.getTextContent();
-  const text=content.items.map(x=>x.str).join(" ").trim();
-  if(text) out.push({sheet:"PDF — "+p, value:text});
- }
- return out;
-}
-$("sourceFile").addEventListener("change",async e=>{
- const f=e.target.files[0]; if(!f)return;
- $("sourceFileName").textContent="Tanlandi: "+f.name;
- records=[]; sourceName=f.name;
- setStatus("fileStatus","Fayl o‘qilmoqda…");
- try{
-  const ext=f.name.split(".").pop().toLowerCase();
-  if(ext==="pdf"){
-   records=await readPdf(f);
-  }else if(["xlsx","xls","csv"].includes(ext)){
-   const data=await f.arrayBuffer();
-   const wb=XLSX.read(data,{type:"array",cellText:true,cellDates:true});
-   for(const name of wb.SheetNames){
-    const ws=wb.Sheets[name], rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:""});
-    const headers=(rows[0]||[]).map((v,i)=>String(v??"").trim()||("Ustun "+(i+1)));
-    rows.slice(1).forEach((row,ri)=>{
-     const values=headers.map((_,ci)=>String(row[ci]??"").trim());
-     if(values.some(Boolean)) records.push({sheet:name,row:ri+2,rowValues:values,headers});
-    });
-   }
-  }else throw new Error("Bu fayl turi qo‘llab-quvvatlanmaydi.");
-  if(!records.length) throw new Error("Fayldan o‘qiladigan matn topilmadi. PDF skaner qilingan rasm bo‘lsa, hozircha OCR orqali o‘qish talab qilinadi.");
-  setStatus("fileStatus",`Tayyor: ${sourceName}`);
-  $("manualSearch").disabled=false;
-  $("manualStatus").textContent="Fayl tayyor. Qidiriladigan ma’lumotni yozing.";
- }catch(err){setStatus("fileStatus",err.message||"Faylni o‘qib bo‘lmadi.",true);}
-});
+const DB_NAME="EnergoNazoratDB", STORE="files", DB_KEY="mainWorkbook";
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>req.result.createObjectStore(STORE);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+async function saveWorkbook(file){const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).put({name:file.name,type:file.type,blob:file},DB_KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();}
+async function getWorkbook(){const db=await openDB();const value=await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readonly"),req=tx.objectStore(STORE).get(DB_KEY);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});db.close();return value;}
+async function clearWorkbook(){const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).delete(DB_KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();}
+async function readPdf(file){const buf=await file.arrayBuffer();const pdf=await pdfjsLib.getDocument({data:buf}).promise;const out=[];for(let p=1;p<=pdf.numPages;p++){const page=await pdf.getPage(p),content=await page.getTextContent();const text=content.items.map(x=>x.str).join(" ").trim();if(text)out.push({sheet:"PDF — "+p,value:text});}return out;}
+async function loadSourceFile(f,restored=false){if(!f)return;$ ("sourceFileName").textContent=(restored?"Saqlangan fayl: ":"Tanlandi: ")+f.name;records=[];sourceName=f.name;setStatus("fileStatus","Fayl o‘qilmoqda…");try{const ext=f.name.split(".").pop().toLowerCase();if(ext==="pdf")records=await readPdf(f);else if(["xlsx","xls","csv"].includes(ext)){const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellText:true,cellDates:true});for(const name of wb.SheetNames){const ws=wb.Sheets[name];const rows=XLSX.utils.sheet_to_json(ws,{header:1,range:4,raw:false,defval:""});const headers=(rows[0]||[]).map((v,i)=>String(v??"").trim()||("Ustun "+(i+1)));rows.slice(1).forEach((row,ri)=>{const values=headers.map((_,ci)=>String(row[ci]??"").trim());if(values.some(Boolean)&&!values.some(v=>norm(v)==="namuna"))records.push({sheet:name,row:ri+6,rowValues:values,headers});});}}else throw new Error("Bu fayl turi qo‘llab-quvvatlanmaydi.");if(!records.length)throw new Error("Fayldan ma’lumot topilmadi.");await saveWorkbook(f);setStatus("fileStatus",`Tayyor: ${sourceName} · ${records.length} ta qator · keyingi kirishda ham saqlanadi`);$("manualSearch").disabled=false;$("manualStatus").textContent="Fayl tayyor. Qidiriladigan ma’lumotni yozing.";}catch(err){setStatus("fileStatus",err.message||"Faylni o‘qib bo‘lmadi.",true);}}
+$("sourceFile").addEventListener("change",e=>loadSourceFile(e.target.files[0]));
+(async()=>{try{const saved=await getWorkbook();if(saved?.blob)await loadSourceFile(new File([saved.blob],saved.name,{type:saved.type}),true);}catch(e){console.warn("Saqlangan faylni tiklab bo‘lmadi",e);}})();
+function matchRecord(query){const q=norm(query);if(!q)return [];const exact=records.filter(r=>r.rowValues?.some(v=>norm(v)===q));if(exact.length)return exact;const phrase=records.filter(r=>r.rowValues?.some(v=>(" "+norm(v)+" ").includes(" "+q+" ")));if(phrase.length)return phrase;return q.length>=3?records.filter(r=>r.rowValues?.some(v=>norm(v).includes(q))):[];}
+async function processImage(blob){/* OCR processing remains in the existing camera workflow. */}
+
 let autoTimer=null, previousFrame=null, stableFrames=0, cameraStartedAt=0, scanning=false;
 function stopAutoCapture(){if(autoTimer)clearInterval(autoTimer);autoTimer=null;previousFrame=null;stableFrames=0;}
 $("startCamera").onclick=async()=>{
@@ -321,8 +295,8 @@ function renderMatches(hits){
   {label:"Iste’molchi nomi",keys:["istemolchi nomi","iste'molchi nomi","abonent nomi","consumer name","korxona nomi"]},
   {label:"Hisoblagich raqami",keys:["hisoblagich raqami","schyotchik raqami","meter number","hisoblagich №"]},
   {label:"Quvvati",keys:["quvvati","ruxsat etilgan quvvat","power","capacity"]},
-  {label:"TR poteryasi aktiv",keys:["tr poteryasi aktiv","tr aktiv poterya","aktiv poterya","aktiv yoqotish","aktiv yo‘qotish"]},
-  {label:"TR poteryasi reaktiv",keys:["tr poteryasi reaktiv","tr reaktiv poterya","reaktiv poterya","reaktiv yoqotish","reaktiv yo‘qotish"]}
+  {label:"TR poteryasi aktiv",keys:["tr poteryasi aktiv","tr aktiv poterya","aktiv poterya","aktiv yoqotish","aktiv yo‘qotish","hisoblagich tpp a miqdori","tpp a"]},
+  {label:"TR poteryasi reaktiv",keys:["tr poteryasi reaktiv","tr reaktiv poterya","reaktiv poterya","reaktiv yoqotish","reaktiv yo‘qotish","hisoblagich tpp r miqdori","tpp r"]}
  ];
  const normHead=s=>norm(String(s||"").replace(/[’‘`]/g,"'"));
  const unique=[...new Map(hits.map(r=>[r.sheet+"|"+r.row,r])).values()];
@@ -356,11 +330,11 @@ const dz=$("dropzone");
 dz.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f){const dt=new DataTransfer();dt.items.add(f);$("sourceFile").files=dt.files;$("sourceFile").dispatchEvent(new Event("change"));}});
 $("resetBtn").onclick=()=>{
  stopAutoCapture();if(stream)stream.getTracks().forEach(t=>t.stop());
- stream=null;records=[];imageBlob=null;sourceName="";
+ stream=null;records=[];imageBlob=null;
  $("sourceFile").value="";$("imageFile").value="";$("manualQuery").value="";
  $("camera").srcObject=null;$("camera").style.display="none";$("cameraGuide").style.display="none";$("preview").removeAttribute("src");$("preview").style.display="none";
  $("stopCamera").disabled=true;$("manualSearch").disabled=true;
- setStatus("fileStatus","Hali fayl yuklanmagan.");setStatus("scanStatus","Avval faylni yuklang, keyin suratga oling yoki rasm tanlang.");setStatus("manualStatus","Avval birinchi faylni yuklang.");
+ setStatus("fileStatus",sourceName?"Excel fayl brauzer xotirasida saqlangan.":"Hali fayl yuklanmagan.");setStatus("scanStatus","Avval faylni yuklang, keyin suratga oling yoki rasm tanlang.");setStatus("manualStatus","Avval birinchi faylni yuklang.");
  showResults("");
 };
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
