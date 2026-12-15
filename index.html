@@ -82,13 +82,73 @@ button:focus-visible,.dropzone:focus-within,.image-pick:focus-visible{outline:3p
 @media(max-width:560px){.wrap{padding:12px}header{padding:23px 18px}.steps{gap:6px}.step{padding:10px 8px;font-size:11px}.step b{font-size:12px}.card{padding:16px}button{flex:1 1 auto}}
 
 </style>
+
+<style id="energo-premium-design">
+:root{
+ --ink:#f4f8ff;--muted:#a9c1e8;--line:rgba(38,160,255,.42);
+ --panel:rgba(2,20,52,.88);--blue:#087cff;--cyan:#20d9ff;--green:#16d98b;
+}
+body{background-color:#03112d!important;background-image:radial-gradient(ellipse at 50% 0%,rgba(0,112,255,.26),transparent 48%),linear-gradient(180deg,rgba(1,12,34,.68),rgba(1,10,29,.96))!important}
+.wrap{max-width:900px;padding:18px 14px 34px}
+header{position:relative;overflow:hidden;padding:30px 24px 27px;border:1px solid rgba(29,171,255,.42);
+ border-radius:28px;background:linear-gradient(115deg,rgba(0,35,88,.97),rgba(0,17,49,.92));
+ box-shadow:0 16px 50px rgba(0,92,255,.18),inset 0 0 35px rgba(0,160,255,.08)}
+header:after{content:"⚡";position:absolute;right:25px;top:10px;font-size:112px;color:rgba(24,183,255,.16);transform:rotate(8deg);pointer-events:none}
+header h1{font-size:clamp(30px,6vw,48px);letter-spacing:-1.2px;margin:12px 0}
+header h1::first-letter{color:#25dfff}
+header p{max-width:650px;font-size:17px;line-height:1.65;color:#c4d8f8}
+.eyebrow{color:#40d8ff;letter-spacing:3px;font-weight:900}
+.live-dot{box-shadow:0 0 14px #00f0a0}
+.themebar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:14px 4px;color:#c6dcfa}
+.theme-choice{border:1px solid rgba(80,170,255,.4);padding:9px 17px;font-weight:800;transition:.25s}
+.theme-choice.active{outline:2px solid #27cfff;box-shadow:0 0 22px rgba(0,160,255,.45);transform:translateY(-2px)}
+.steps{gap:10px;margin:14px 0 20px}
+.step{border:1px solid rgba(37,152,255,.25);border-radius:18px;background:linear-gradient(145deg,rgba(5,34,79,.88),rgba(2,17,43,.9));padding:14px}
+.card{border:1px solid rgba(28,158,255,.34);border-radius:27px;background:linear-gradient(145deg,rgba(2,23,57,.94),rgba(1,13,37,.96));
+ box-shadow:0 18px 45px rgba(0,0,0,.2),inset 0 0 30px rgba(0,125,255,.04);padding:22px;margin:20px 0;animation:cardEnter .6s ease both}
+@keyframes cardEnter{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+.card h2{font-size:clamp(20px,4vw,27px)}
+.num{background:linear-gradient(135deg,#00cfff,#075cff);box-shadow:0 0 20px rgba(0,190,255,.4)}
+button{border:1px solid rgba(68,190,255,.55);border-radius:17px;background:linear-gradient(110deg,#149fff,#073de8);box-shadow:0 8px 22px rgba(0,93,255,.25);font-size:16px;transition:transform .2s,filter .2s}
+button:active{transform:scale(.98)}
+button.secondary{background:linear-gradient(120deg,#102c52,#0a1d3a);border-color:rgba(86,160,230,.3)}
+.dropzone{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:170px;border:1.5px dashed #1a9dff;border-radius:22px;padding:22px}
+.dropicon{font-size:44px;margin-bottom:8px}
+input[type=text]{border:1px solid rgba(43,158,255,.42);border-radius:17px;background:rgba(2,17,43,.9);padding:17px;color:#fff;font-size:18px}
+.camera-wrap{border-radius:22px;overflow:hidden}
+#camera{width:100%;border-radius:18px}
+#preview{max-width:100%;border-radius:18px}
+.status{border:1px solid rgba(47,150,255,.18);border-radius:15px;background:rgba(0,13,38,.48);padding:13px;margin-top:12px;color:#c8dcfa}
+#results:empty{display:none}
+.result{border:1px solid rgba(24,168,255,.48);border-radius:22px;padding:16px;background:linear-gradient(145deg,rgba(0,45,105,.55),rgba(1,17,48,.94));overflow:hidden}
+.result-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#e8f8ff;font-size:18px;margin-bottom:14px}
+.result-head .found{background:rgba(0,190,112,.18);color:#37f0a5;border:1px solid rgba(0,220,140,.45);border-radius:99px;padding:7px 12px;font-size:14px;white-space:nowrap}
+.result-table-wrap{overflow-x:auto;border:1px solid rgba(25,180,255,.8);border-radius:15px}
+.result-table{border-collapse:collapse;width:100%;min-width:520px;color:#f5f9ff}
+.result-table th{background:linear-gradient(110deg,#073c91,#0757bd);font-weight:800;color:#fff}
+.result-table th,.result-table td{padding:13px 12px;text-align:left;border-right:1px solid rgba(38,153,255,.32);border-bottom:1px solid rgba(38,153,255,.3);overflow-wrap:anywhere}
+.result-table td{background:rgba(1,26,65,.76)}
+.result-table tr:last-child td{border-bottom:0}
+.result-note{text-align:center;color:#47e9a7;padding:14px 0 0;font-weight:700}
+body[data-theme="light"]{background:#edf5ff!important;color:#172b45}
+body[data-theme="light"] header,body[data-theme="light"] .card{background:linear-gradient(145deg,#fff,#eaf4ff);color:#172b45}
+body[data-theme="light"] header p,body[data-theme="light"] .muted,body[data-theme="light"] .small{color:#506783}
+body[data-theme="light"] input[type=text]{background:#fff;color:#172b45}
+body[data-theme="light"] .result{background:#fff;color:#172b45}
+body[data-theme="light"] .result-table td{background:#f1f7ff;color:#172b45}
+body[data-theme="dark"]{background:#080d17!important}
+body[data-theme="dark"] header,body[data-theme="dark"] .card{background:linear-gradient(145deg,#172234,#0c1422)}
+body[data-theme="dark"] .result{background:linear-gradient(145deg,#1b2b40,#0d1726)}
+@media(max-width:560px){.wrap{padding:12px 10px 28px}.card{padding:17px;border-radius:22px}header{padding:24px 18px}header:after{font-size:76px;right:12px}.result{padding:12px}.result-head{font-size:16px}}
+</style>
+
 </head>
 <body>
 <div class="wrap">
 <header>
 <div class="eyebrow"><span class="live-dot"></span> ENERGO NAZORAT</div>
 <h1>⚡ Energo Nazorat</h1>
-<p>Kerakli ma’lumotni faylingizdan tez toping. Kamera orqali skaner qiling yoki so‘rovni qo‘lda kiriting — natijada faqat mos yozuv ko‘rsatiladi.</p>
+<p>Ma’lumotni tez va aniq toping. Kamera yoki qidiruv orqali — natijada faqat mos qator ko‘rsatiladi.</p>
 </header>
 <div class="themebar"><span>Ko‘rinish:</span><button type="button" class="theme-choice" data-theme-choice="light">Oq</button><button type="button" class="theme-choice" data-theme-choice="dark">Qora</button><button type="button" class="theme-choice active" data-theme-choice="blue">Ko‘k</button></div>
 <div class="steps">
@@ -145,9 +205,7 @@ button:focus-visible,.dropzone:focus-within,.image-pick:focus-visible{outline:3p
 <div id="results" class="muted"></div>
 
 </section>
-<footer class="small">
-🔒 Yuklangan fayl va suratlar ushbu sahifada brauzer ichida qayta ishlanadi. OCR kutubxonalarini yuklash uchun internet kerak. Qo‘lda yozilgan matnni tanish aniqligi yozuvning ravshanligiga bog‘liq.
-</footer>
+
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -186,10 +244,10 @@ $("sourceFile").addEventListener("change",async e=>{
    const wb=XLSX.read(data,{type:"array",cellText:true,cellDates:true});
    for(const name of wb.SheetNames){
     const ws=wb.Sheets[name], rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:""});
-    rows.forEach((row,ri)=>{
-     row.forEach((cell,ci)=>{
-      if(String(cell).trim()) records.push({sheet:name,row:ri+1,col:ci+1,value:String(cell),rowValues:row.map(v=>String(v??""))});
-     });
+    const headers=(rows[0]||[]).map((v,i)=>String(v??"").trim()||("Ustun "+(i+1)));
+    rows.slice(1).forEach((row,ri)=>{
+     const values=headers.map((_,ci)=>String(row[ci]??"").trim());
+     if(values.some(Boolean)) records.push({sheet:name,row:ri+2,rowValues:values,headers});
     });
    }
   }else throw new Error("Bu fayl turi qo‘llab-quvvatlanmaydi.");
@@ -235,11 +293,11 @@ $("imageFile").onchange=e=>{const f=e.target.files[0];if(f)setImage(f);};
 function matchRecord(query){
  const q=norm(query);
  if(!q)return [];
- // Exact phrase first; otherwise match full OCR token sequence within a cell.
- let found=records.filter(r=>norm(r.value)===q);
- if(!found.length) found=records.filter(r=>(" "+norm(r.value)+" ").includes(" "+q+" "));
- if(!found.length && q.length>=4) found=records.filter(r=>norm(r.value).includes(q));
- return found;
+ const exact=records.filter(r=>r.rowValues.some(v=>norm(v)===q));
+ if(exact.length)return exact;
+ const phrase=records.filter(r=>r.rowValues.some(v=>(" "+norm(v)+" ").includes(" "+q+" ")));
+ if(phrase.length)return phrase;
+ return q.length>=3?records.filter(r=>r.rowValues.some(v=>norm(v).includes(q))):[];
 }
 async function processImage(blob){
  if(!records.length||!blob||scanning)return;scanning=true;
@@ -256,13 +314,30 @@ async function processImage(blob){
  finally{scanning=false;if(stream)startAutoCapture();}
 }
 function renderMatches(hits){
- if(!hits.length){showResults("Ma’lumot topilmadi");return;}
- const unique=[...new Map(hits.map(r=>[r.sheet+"|"+r.row+"|"+r.col+"|"+r.value,r])).values()];
- const rows=[...new Map(unique.map(r=>[r.sheet+"|"+r.row,r])).values()];
- showResults(rows.map(r=>{
-  if(!r.rowValues) return `<div class="result">${escapeHtml(r.value)}</div>`;
-  const cells=r.rowValues.filter((v,i)=>String(v).trim()).map(v=>`<div class="result-cell">${escapeHtml(v)}</div>`).join("");
-  return `<div class="result"><div class="result-head">Mos qator · ${escapeHtml(r.sheet)} · ${r.row}-qator</div><div class="result-row">${cells}</div></div>`;
+ if(!hits.length){showResults('<div class="result">Ma’lumot topilmadi</div>');return;}
+ const fields=[
+  {label:"TETK",keys:["tetk","tetk kodi","tetk raqami"]},
+  {label:"Iste’molchi raqami",keys:["istemolchi raqami","iste'molchi raqami","abonent raqami","consumer number","shaxsiy hisob raqami"]},
+  {label:"Iste’molchi nomi",keys:["istemolchi nomi","iste'molchi nomi","abonent nomi","consumer name","korxona nomi"]},
+  {label:"Hisoblagich raqami",keys:["hisoblagich raqami","schyotchik raqami","meter number","hisoblagich №"]},
+  {label:"Quvvati",keys:["quvvati","ruxsat etilgan quvvat","power","capacity"]},
+  {label:"TR poteryasi aktiv",keys:["tr poteryasi aktiv","tr aktiv poterya","aktiv poterya","aktiv yoqotish","aktiv yo‘qotish"]},
+  {label:"TR poteryasi reaktiv",keys:["tr poteryasi reaktiv","tr reaktiv poterya","reaktiv poterya","reaktiv yoqotish","reaktiv yo‘qotish"]}
+ ];
+ const normHead=s=>norm(String(s||"").replace(/[’‘`]/g,"'"));
+ const unique=[...new Map(hits.map(r=>[r.sheet+"|"+r.row,r])).values()];
+ showResults(unique.map(r=>{
+  const heads=r.headers||[], vals=r.rowValues||[];
+  const indices=fields.map(f=>{
+   const wanted=f.keys.map(normHead);
+   let ix=heads.findIndex(h=>wanted.includes(normHead(h)));
+   if(ix<0) ix=heads.findIndex(h=>wanted.some(k=>k&&normHead(h).includes(k)));
+   return ix;
+  });
+  const missing=indices.some(i=>i<0);
+  const th=fields.map(f=>`<th>${escapeHtml(f.label)}</th>`).join("");
+  const td=fields.map((f,i)=>`<td>${indices[i]>=0?escapeHtml(vals[indices[i]]??""):"—"}</td>`).join("");
+  return `<div class="result"><div class="result-head"><span>Mos qator · ${escapeHtml(r.sheet)} · ${r.row}-qator</span><span class="found">✓ Topildi</span></div><div class="result-table-wrap"><table class="result-table"><thead><tr>${th}</tr></thead><tbody><tr>${td}</tr></tbody></table></div>${missing?'<div class="result-note">Ayrim ustunlar Excel sarlavhasidan topilmadi. Ustun nomlarini tekshiring.</div>':'<div class="result-note">✓ Excel fayldan mos kelgan qator topildi</div>'}</div>`;
  }).join(""));
 }
 $("manualSearch").onclick=()=>{
